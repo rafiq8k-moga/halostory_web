@@ -35,4 +35,9 @@ return [
         ],
     ],
 
+    'api' => [
+        'base_url' => env('API_BASE_URL', 'https://api-hsaiapp.my-bini.my.id'),
+        'static_token' => env('API_STATIC_TOKEN'),
+    ],
+
 ];

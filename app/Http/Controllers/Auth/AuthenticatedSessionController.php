@@ -7,6 +7,7 @@ use App\Http\Requests\Auth\LoginRequest;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Http;
 use Illuminate\View\View;
 
 class AuthenticatedSessionController extends Controller
@@ -28,6 +29,16 @@ class AuthenticatedSessionController extends Controller
 
         $request->session()->regenerate();
 
+        $response = Http::withToken(config('services.api.static_token'))
+            ->post(config('services.api.base_url').'/api/login', [
+                'email' => $request->email,
+                'password' => $request->password,
+            ]);
+
+        if ($response->successful()) {
+            $request->session()->put('api_token', $response->json('access_token'));
+        }
+
         return redirect()->intended(route('dashboard', absolute: false));
     }
 
@@ -36,6 +47,13 @@ class AuthenticatedSessionController extends Controller
      */
     public function destroy(Request $request): RedirectResponse
     {
+        $token = $request->session()->pull('api_token');
+
+        if ($token) {
+            Http::withToken($token)
+                ->post(config('services.api.base_url').'/api/logout');
+        }
+
         Auth::guard('web')->logout();
 
         $request->session()->invalidate();
